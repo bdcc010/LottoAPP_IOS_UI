@@ -1,0 +1,229 @@
+# MiLotero
+
+MiLotero es una app iOS desarrollada en SwiftUI que ayuda al usuario a gestionar sus números favoritos de La Primitiva, analizar combinaciones y consultar un historial de análisis anteriores. La interfaz está diseñada con un tema **dark blue** con acentos cyan y componentes tipo glassmorphism. [conversation_history:1]
+
+---
+
+## Índice
+
+- [Descripción general](#descripción-general)
+- [Funcionalidades](#funcionalidades)
+- [Arquitectura](#arquitectura)
+- [Estructura de vistas](#estructura-de-vistas)
+- [Componentes reutilizables](#componentes-reutilizables)
+- [Flujo de uso](#flujo-de-uso)
+- [Requisitos técnicos](#requisitos-técnicos)
+- [Posibles mejoras futuras](#posibles-mejoras-futuras)
+- [Instalación y ejecución](#instalación-y-ejecución)
+
+---
+
+## Descripción general
+
+MiLotero permite: [conversation_history:1]
+- Definir y validar 8 números favoritos de La Primitiva.
+- Seleccionar un número de reintegro.
+- Obtener predicciones (combinaciones sugeridas y números top).
+- Consultar un historial de análisis previos.
+
+La app utiliza un diseño dark blue con fondo degradado suave, efectos de profundidad y tarjetas semi-transparentes. [conversation_history:1]
+
+---
+
+## Funcionalidades
+
+- **Gestión de números favoritos**
+  - Introducción de 8 números con validación de rango (1–49) y sin duplicados. [conversation_history:1]
+  - Placeholder “Nº” dentro de los círculos cuando están vacíos.
+
+- **Selección de reintegro**
+  - Reintegro de 0–9 representado por 10 círculos en dos filas (0–4 y 5–9). [conversation_history:1]
+  - Estado visual activo/inactivo mediante colores y degradados.
+
+- **Predicciones**
+  - Visualización de “Mejores Combinaciones” como combinaciones sugeridas.
+  - Sección “Números Top” con anillos de probabilidad (`NumberProbabilityRing`). [conversation_history:1]
+
+- **Historial**
+  - Lista de análisis con fecha, hora, números, reintegro y top predicciones.
+  - Botón para borrar todo el historial con confirmación. [conversation_history:1]
+
+- **UI / UX**
+  - Tema dark blue con acentos cyan.
+  - Header centrado “✨ MiLotero ✨”.
+  - Botón “Analizar Combinación” con icono de varita mágica.
+  - Botón “Borrar Todo” destacado en rojo. [conversation_history:1]
+
+---
+
+## Arquitectura
+
+- Lenguaje: **Swift 5+**
+- UI: **SwiftUI**
+- Patrón: **MVVM** simple. [conversation_history:1]
+
+### Capas
+
+- **Modelos (`Models.swift`)**
+  - Estructuras para:
+    - Números favoritos (array de 8 enteros).
+    - Resultado de predicciones (combinaciones, números top).
+    - Elementos de historial (fecha, números, reintegro, top predicciones). [conversation_history:1]
+
+- **Vista-modelo (`LotteryViewModel.swift`)**
+  - `LotteryViewModel` como `ObservableObject`.
+  - Expone:
+    - Números favoritos.
+    - Reintegro seleccionado.
+    - Estado `isLoading`.
+    - Predicciones y lista de historial.
+  - Funciones principales:
+    - `updateMainNumber(at:to:)` para actualizar un número favorito.
+    - `normalizedProbability(for:)` para obtener el progreso del anillo.
+    - `analyzeCombinations()` para lanzar el análisis (llamada a red o lógica interna). [conversation_history:1]
+
+- **Red (`NetworkService.swift`)**
+  - Encapsula las peticiones HTTP al servicio de predicciones.
+  - Decodifica el JSON en los modelos de la app y maneja errores. [conversation_history:1]
+
+---
+
+## Estructura de vistas
+
+### `MiLoteroApp.swift`
+
+- Punto de entrada con `@main`.
+- Configura apariencias globales (fondos transparentes de scrolls/tablas).
+- Inyecta `ContentView` como vista raíz. [conversation_history:1]
+
+### `ContentView.swift`
+
+- Fondo dark blue con círculos difuminados para profundidad.
+- Header:
+  - HStack con `✨ MiLotero ✨` centrado.
+- Cuerpo:
+  - Muestra una de las tres vistas según la pestaña seleccionada:
+    - `LotteryInputView`
+    - `PredictionsView`
+    - `HistoryView`
+- Custom Tab Bar:
+  - Tres botones:
+    - “Números” (`number.square.fill`)
+    - “Predicciones” (`chart.bar.xaxis`)
+    - “Historial” (`clock.arrow.circlepath`)
+  - Estado de selección con cápsula cyan y texto resaltado. [conversation_history:1]
+
+### `LotteryInputView.swift`
+
+Pantalla de introducción de datos del usuario: [conversation_history:1]
+
+- **8 Números Favoritos**
+  - Grid 4x2 de círculos.
+  - Cada círculo:
+    - Fondo translúcido.
+    - Anillo de probabilidad si hay número.
+    - Placeholder “Nº” cuando está vacío.
+    - `TextField` numérico con:
+      - Máx. 2 dígitos.
+      - Rango 1–49.
+      - Comprobación de duplicados con `Alert`.
+
+- **Reintegro Favorito**
+  - Dos filas de 5 círculos (0–4 y 5–9).
+  - Cada círculo es un `CustomToggle`:
+    - Estado activo: degradado cyan–blue.
+    - Estado inactivo: círculo translúcido.
+    - Número en el centro y porcentaje ilustrativo debajo. [conversation_history:1]
+
+- **Acciones**
+  - Botón **“Analizar Combinación”**:
+    - Icono `wand.and.stars`.
+    - Degradado cyan–blue, ocupa todo el ancho.
+    - Llama a `analyzeCombinations()`.
+  - Botón **“Borrar Todo”**:
+    - Icono `trash.fill`.
+    - Fondo rojo suave y borde.
+    - Resetea números favoritos y reintegro. [conversation_history:1]
+
+### `PredictionsView.swift`
+
+- Estado de carga: `ProgressView("Analizando...")`.
+- Si hay predicciones:
+  - Card “Mejores Combinaciones” con una grid de combinaciones sugeridas.
+  - Card “Números Top” con `NumberProbabilityRing` y texto del número. [conversation_history:1]
+- Si no hay predicciones:
+  - Icono, texto “Introduce tus números favoritos” y mensaje secundario con buen contraste en el tema dark. [conversation_history:1]
+
+### `HistoryView.swift`
+
+- Sin historial:
+  - Estado vacío con icono de reloj, texto “Sin análisis previos” y subtítulo “Tus combinaciones analizadas aparecerán aquí”. [conversation_history:1]
+- Con historial:
+  - Lista de `AnalysisCard`:
+    - Fecha y hora.
+    - “Tus números” en círculos cyan.
+    - Reintegro en círculo naranja.
+    - “Top predicciones” en círculos verdes. [conversation_history:1]
+  - Botón “Borrar Todo el Historial” con estilo destructivo. [conversation_history:1]
+
+---
+
+## Componentes reutilizables
+
+### `NumberProbabilityRing` (en `LotteryShapes.swift`)
+
+- Muestra un círculo base con un ring animable basado en un progreso normalizado (0–1).
+- Usa un degradado cyan–blue y el número en el centro. [conversation_history:1]
+
+### `LotteryCard<Content>` (en `LotteryShapes.swift`)
+
+- Contenedor tipo tarjeta:
+  - Fondo translúcido (glassmorphism).
+  - Borde suave y sombra.
+  - Título centrado.
+  - Área de contenido genérica via `@ViewBuilder`. [conversation_history:1]
+
+### `CustomToggle` (en `LotteryInputView.swift`)
+
+- Círculo interactivo para el reintegro:
+  - Colores y degradados distintos para activo / inactivo.
+  - Número centrado y porcentaje en texto debajo. [conversation_history:1]
+
+---
+
+## Flujo de uso
+
+1. El usuario abre MiLotero y ve por defecto la pestaña **Números**.
+2. Introduce sus 8 números favoritos y el reintegro.
+3. Pulsa **“Analizar Combinación”**:
+   - Se muestra el estado de carga.
+   - Al completarse, puede ver las predicciones en la pestaña **Predicciones**.
+   - El análisis se guarda en el historial. [conversation_history:1]
+4. En **Historial** puede revisar los análisis anteriores o borrarlos todos. [conversation_history:1]
+
+---
+
+## Requisitos técnicos
+
+- iOS 16.0 o superior recomendado (por uso de SwiftUI moderno).
+- Xcode 15 o superior.
+- Conexión de red si las predicciones se calculan en un backend externo. [conversation_history:1]
+
+---
+
+## Posibles mejoras futuras
+
+- Localización multi-idioma (español / inglés).
+- Modo claro/oscuro conmutables.
+- Animaciones avanzadas en los anillos de probabilidad.
+- Filtros y búsqueda dentro del historial.
+- Sistema de presets de números favoritos. [conversation_history:1]
+
+---
+
+## Instalación y ejecución
+
+1. Clonar el repositorio en tu máquina.
+2. Abrir `MiLotero.xcodeproj` o el workspace correspondiente en Xcode.
+3. Seleccionar un simulador o dispositivo físico con iOS 16+.
+4. Compilar y ejecutar (`Cmd + R`). [conversation_history:1]
